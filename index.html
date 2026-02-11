@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Instrument Frequency Range Chart — Rhythmic Energy</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/plotly.js/2.27.0/plotly.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg:        #071918;
+    --panel:     #0E2B29;
+    --border:    #1a4a45;
+    --teal:      #00C9B1;
+    --teal-dim:  #007A6E;
+    --teal-pale: #B2F0EB;
+    --amber:     #FFB347;
+    --coral:     #FF6B6B;
+    --purple:    #A78BFA;
+    --white:     #F0FFFE;
+    --slate:     #5A8A85;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--white);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    padding: 24px;
+  }
+
+  header {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    margin-bottom: 28px;
+    padding-bottom: 20px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .header-left h1 {
+    font-family: 'Space Mono', monospace;
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--teal);
+    letter-spacing: -0.5px;
+    line-height: 1.1;
+  }
+  .header-left h1 span { color: var(--white); }
+  .header-left p {
+    font-size: 0.8rem;
+    color: var(--slate);
+    margin-top: 6px;
+    font-weight: 300;
+    letter-spacing: 0.5px;
+  }
+
+  .band-tag {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.65rem;
+    color: var(--teal);
+    border: 1px solid var(--teal-dim);
+    padding: 4px 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+
+  /* Filter buttons */
+  .filters {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 18px;
+    align-items: center;
+  }
+  .filter-label {
+    font-size: 0.72rem;
+    color: var(--slate);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-right: 4px;
+    font-family: 'Space Mono', monospace;
+  }
+  .filter-btn {
+    padding: 5px 14px;
+    font-size: 0.72rem;
+    font-family: 'Space Mono', monospace;
+    border: 1px solid var(--border);
+    background: transparent;
+    color: var(--slate);
+    cursor: pointer;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    transition: all 0.15s ease;
+  }
+  .filter-btn:hover { border-color: var(--teal); color: var(--teal); }
+  .filter-btn.active { background: var(--teal); color: var(--bg); border-color: var(--teal); font-weight: 700; }
+  .filter-btn.cat-brass.active    { background: var(--amber);  border-color: var(--amber);  color: var(--bg); }
+  .filter-btn.cat-woodwind.active { background: var(--teal);   border-color: var(--teal);   color: var(--bg); }
+  .filter-btn.cat-vocals.active   { background: var(--coral);  border-color: var(--coral);  color: var(--bg); }
+  .filter-btn.cat-strings.active  { background: var(--purple); border-color: var(--purple); color: var(--bg); }
+  .filter-btn.cat-drums.active      { background: #60A5FA; border-color: #60A5FA; color: var(--bg); }
+  .filter-btn.cat-extras.active   { background: #F472B6; border-color: #F472B6; color: var(--bg); }
+
+  #chart { width: 100%; height: 620px; }
+
+
+  /* Legend */
+  .legend-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px;
+    margin-bottom: 14px;
+    padding: 12px 16px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+  }
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 0.75rem;
+    color: var(--white);
+    cursor: pointer;
+    transition: opacity 0.15s;
+  }
+  .legend-item:hover { opacity: 0.7; }
+  .legend-dot {
+    width: 12px; height: 12px;
+    border-radius: 2px;
+    flex-shrink: 0;
+  }
+
+  .hint {
+    font-size: 0.7rem;
+    color: var(--slate);
+    font-style: italic;
+    margin-left: auto;
+    align-self: center;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="header-left">
+    <h1>INSTRUMENT <span>FREQUENCY RANGES</span></h1>
+    <p>Fundamental + harmonic range · Hz · Hover for details · Click legend to filter</p>
+  </div>
+  <div class="band-tag">Rhythmic Energy</div>
+</header>
+
+<div class="filters">
+  <span class="filter-label">Filter:</span>
+  <button class="filter-btn active" data-cat="all">All</button>
+  <button class="filter-btn cat-brass"      data-cat="Brass">Brass</button>
+  <button class="filter-btn cat-woodwind"   data-cat="Woodwind">Woodwind</button>
+  <button class="filter-btn cat-vocals"     data-cat="Vocals">Vocals</button>
+  <button class="filter-btn cat-drums"      data-cat="Drums">Drums</button>
+  <button class="filter-btn cat-strings"    data-cat="Strings">Strings / Guitar</button>
+  <button class="filter-btn cat-extras"     data-cat="Perc. extras">Extras</button>
+</div>
+
+<div class="legend-row">
+  <div class="legend-item"><div class="legend-dot" style="background:#FFB347"></div> Brass</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#00C9B1"></div> Woodwind</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#FF6B6B"></div> Vocals</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#60A5FA"></div> Drums</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#A78BFA"></div> Strings / Guitar</div>
+  <div class="legend-item"><div class="legend-dot" style="background:#F472B6"></div> Perc. Extras</div>
+  <span class="hint">🖱 Hover bars for details · Scroll to zoom · Drag to pan</span>
+</div>
+
+<div id="chart"></div>
+
+<script>
+// ── DATA ──────────────────────────────────────────────────────────
+const instruments = [
+  // BRASS
+  { name:"Trumpet",           cat:"Brass",      fund:[165,988],   harm:[988,9000],   note:"Fundamental: E3–B5 · Bright, cutting tone · Rich harmonics to ~9kHz · Loudest brass in ensemble" },
+  { name:"Trombone",          cat:"Brass",      fund:[73,500],    harm:[500,6000],   note:"Fundamental: Bb1–F5 · Full warm low brass · Slide creates seamless glissando" },
+  { name:"Bass Trombone",     cat:"Brass",      fund:[41,350],    harm:[350,5000],   note:"Fundamental: Bb0–Bb4 · Extends lower than tenor trombone · Sub-bass fundamentals on low notes" },
+  { name:"Euphonium",         cat:"Brass",      fund:[73,587],    harm:[587,6000],   note:"Fundamental: Bb1–D5 · Warm, mellow, conical bore · Often confused with baritone horn" },
+  { name:"Baritone Horn",     cat:"Brass",      fund:[87,622],    harm:[622,5500],   note:"Fundamental: E2–Eb5 · Slightly brighter than euphonium · Cylindrical bore gives more edge" },
+
+  // WOODWIND
+  { name:"Alto Saxophone",    cat:"Woodwind",   fund:[138,831],   harm:[831,8000],   note:"Fundamental: Db3–Ab5 · Mid-frequency powerhouse · Harmonics sit perfectly in mix" },
+  { name:"Tenor Saxophone",   cat:"Woodwind",   fund:[104,622],   harm:[622,7000],   note:"Fundamental: Ab2–Eb5 · Warm, full — sits right in vocal midrange · Great for melodies" },
+  { name:"Soprano Saxophone", cat:"Woodwind",   fund:[233,1175],  harm:[1175,10000], note:"Fundamental: Bb3–F6 · Bright and penetrating · Can clash with trumpet — mic placement key" },
+  { name:"Bari Saxophone",    cat:"Woodwind",   fund:[69,415],    harm:[415,5000],   note:"Fundamental: C2–Ab4 · Deepest sax · Punchy low mids · Anchor of the sax section" },
+  { name:"Flute",             cat:"Woodwind",   fund:[261,2093],  harm:[2093,12000], note:"Fundamental: C4–D7 · Very airy · Breath noise adds texture in upper range · Needs condenser mic" },
+  { name:"Piccolo",           cat:"Woodwind",   fund:[587,4186],  harm:[4186,14000], note:"Highest pitched orchestral instrument · Cuts through any ensemble · Handle EQ carefully" },
+  { name:"Bamboo Flute",      cat:"Woodwind",   fund:[220,1760],  harm:[1760,10000], note:"Warmer, breathier than Western flute · Harmonic content varies by playing style · Beautiful air tone" },
+  { name:"Clarinet",          cat:"Woodwind",   fund:[138,1568],  harm:[1568,10000], note:"Fundamental: E3–G6 · Chalumeau register very dark & warm · Odd harmonics create hollow tone" },
+  { name:"Sitar",             cat:"Woodwind",   fund:[73,880],    harm:[880,12000],  note:"Plucked string — resonating sympathetic strings add harmonic shimmer to 12kHz · Very wide spectrum" },
+
+  // VOCALS
+  { name:"Male Voice",        cat:"Vocals",     fund:[85,392],    harm:[392,7000],   note:"Typical male range ~85–392 Hz (E2–G4) · Chest resonance dominant · Harmonics carry presence" },
+  { name:"Female Voice",      cat:"Vocals",     fund:[175,1047],  harm:[1047,10000], note:"Typical female range ~175–1047 Hz (F3–C6) · Higher fundamentals · Bright upper harmonics" },
+
+  // DRUMS & TUNED PERCUSSION
+  { name:"Drum Kit (Bass)",   cat:"Drums",      fund:[40,100],    harm:[100,800],    note:"Sub-bass fundamentals ~50–80Hz · Beater click at ~2–5kHz · Sub is felt more than heard" },
+  { name:"Drum Kit (Snare)",  cat:"Drums",      fund:[120,250],   harm:[250,8000],   note:"Body ~200Hz · Crack at 1–3kHz · Snare wire buzz adds high-frequency sizzle to 8kHz" },
+  { name:"Drum Kit (Hi-Hat)", cat:"Drums",      fund:[3000,8000], harm:[8000,16000], note:"Mostly metal shimmer · Closed hat peaks ~5–7kHz · Open hat extends to 16kHz" },
+  { name:"Drum Kit (Cymbals)",cat:"Drums",      fund:[300,3000],  harm:[3000,16000], note:"Wide spectrum · Crash/ride shimmer extends to 16kHz+ · Fundamental bell tone varies by cymbal" },
+  { name:"Tabla",             cat:"Drums",      fund:[100,500],   harm:[500,7000],   note:"Two drums: dayan (right, higher pitch ~300–500Hz) + bayan (left, bass ~100–200Hz) · Very harmonic for a drum" },
+  { name:"Djembe",            cat:"Drums",      fund:[80,400],    harm:[400,8000],   note:"Bass tone ~80–120Hz · Tone ~200–400Hz · Slap creates sharp attack 2–8kHz · Very dynamic range" },
+
+  // STRINGS / GUITAR
+  { name:"Acoustic Guitar",   cat:"Strings",    fund:[82,1175],   harm:[1175,10000], note:"Body resonance ~100–400Hz · Fundamental E2–D6 · String attack at ~2–4kHz · Natural warmth" },
+  { name:"Electric Guitar",   cat:"Strings",    fund:[82,1175],   harm:[1175,12000], note:"With overdrive/distortion harmonics dominate to 12kHz · Attack bite at ~2kHz · Wide palette" },
+  { name:"Bass Guitar",       cat:"Strings",    fund:[41,300],    harm:[300,5000],   note:"Fundamental E1–D4 · Low-end anchor of the band · Harmonics add growl and definition in mix" },
+
+  // ADDITIONAL PERCUSSION
+  { name:"Cowbell",           cat:"Perc. extras",fund:[400,800],  harm:[800,8000],   note:"Metallic ring ~400–800Hz fundamental · Harmonics extend to ~8kHz · Very distinctive attack" },
+  { name:"Tambourine",        cat:"Perc. extras",fund:[2000,5000],harm:[5000,14000], note:"Jingles produce high-frequency shimmer · Head thump adds low-mid body · Very present in mix" },
+  { name:"Shakers / Maracas", cat:"Perc. extras",fund:[3000,6000],harm:[6000,16000], note:"White-noise-like texture · High-frequency air and presence · Fills gaps in the upper spectrum" },
+  { name:"Claves / Woodblock",cat:"Perc. extras",fund:[1000,4000],harm:[4000,10000], note:"Sharp, dry attack · Very short sustain · Cuts through mix at ~2–4kHz · Rhythmic definition" },
+];
+
+// ── COLOUR MAP ─────────────────────────────────────────────────────
+const COLORS = {
+  Brass:           { fund:"#FFB347", harm:"rgba(255,179,71,0.22)",   border:"#FFB347" },
+  Woodwind:        { fund:"#00C9B1", harm:"rgba(0,201,177,0.2)",    border:"#00C9B1" },
+  Vocals:          { fund:"#FF6B6B", harm:"rgba(255,107,107,0.2)",  border:"#FF6B6B" },
+  Drums:           { fund:"#60A5FA", harm:"rgba(96,165,250,0.2)",   border:"#60A5FA" },
+  Strings:         { fund:"#A78BFA", harm:"rgba(167,139,250,0.2)",  border:"#A78BFA" },
+  "Perc. extras":  { fund:"#F472B6", harm:"rgba(244,114,182,0.2)",  border:"#F472B6" },
+};
+
+// ── STATE ──────────────────────────────────────────────────────────
+let activeFilter = "all";
+
+function getVisible() {
+  return activeFilter === "all"
+    ? instruments
+    : instruments.filter(i => i.cat === activeFilter);
+}
+
+// ── BUILD TRACES ───────────────────────────────────────────────────
+function buildTraces(data) {
+  const names  = data.map(d => d.name);
+  const traces = [];
+
+  // Harmonic range (background bar — full range)
+  traces.push({
+    type: 'bar',
+    name: 'Harmonic Range',
+    orientation: 'h',
+    x: data.map(d => d.harm[1] - d.harm[0]),
+    y: names,
+    base: data.map(d => d.harm[0]),
+    marker: {
+      color: data.map(d => COLORS[d.cat].harm),
+      line: { color: data.map(d => COLORS[d.cat].border), width: 0.5 }
+    },
+    hovertemplate:
+      '<b>%{y}</b><br>' +
+      'Harmonic: %{base:.0f} Hz – <span>%{x:.0f} Hz offset</span><br>' +
+      '<extra></extra>',
+    showlegend: false,
+  });
+
+  // Fundamental range (solid bar)
+  traces.push({
+    type: 'bar',
+    name: 'Fundamental Range',
+    orientation: 'h',
+    x: data.map(d => d.fund[1] - d.fund[0]),
+    y: names,
+    base: data.map(d => d.fund[0]),
+    marker: {
+      color: data.map(d => COLORS[d.cat].fund),
+      line: { color: data.map(d => COLORS[d.cat].border), width: 1 }
+    },
+    customdata: data.map(d => [d.fund[0], d.fund[1], d.harm[0], d.harm[1], d.cat, d.note]),
+    hovertemplate:
+      '<b>%{y}</b> · <i>%{customdata[4]}</i><br><br>' +
+      '🎵 Fundamental: <b>%{customdata[0]} – %{customdata[1]} Hz</b><br>' +
+      '〰 Harmonics:   <b>%{customdata[2]} – %{customdata[3]} Hz</b><br><br>' +
+      '%{customdata[5]}<br>' +
+      '<extra></extra>',
+    showlegend: false,
+  });
+
+  return traces;
+}
+
+// ── LAYOUT ─────────────────────────────────────────────────────────
+function buildLayout(data) {
+  const barH    = Math.max(18, Math.min(32, 560 / data.length));
+  const chartH  = Math.max(400, data.length * (barH + 6) + 100);
+
+  return {
+    barmode: 'overlay',
+    height:  chartH,
+    margin:  { l: 160, r: 60, t: 30, b: 80 },
+    paper_bgcolor: 'rgba(0,0,0,0)',
+    plot_bgcolor:  'rgba(14,43,41,0.5)',
+    font: { family:"'DM Sans', sans-serif", color:'#B2F0EB', size:11 },
+
+    xaxis: {
+      type:       'log',
+      title:      { text:'Frequency (Hz) — log scale', font:{ size:12, color:'#5A8A85' }, standoff:10 },
+      range:      [Math.log10(15), Math.log10(22000)],
+      tickvals:   [20,50,100,200,500,1000,2000,5000,10000,20000],
+      ticktext:   ['20','50','100','200','500','1k','2k','5k','10k','20k'],
+      gridcolor:  'rgba(0,201,177,0.08)',
+      linecolor:  '#1a4a45',
+      tickcolor:  '#5A8A85',
+      tickfont:   { size:10, color:'#5A8A85', family:"'Space Mono', monospace" },
+      showgrid:   true,
+      zeroline:   false,
+    },
+
+    yaxis: {
+      autorange:   'reversed',
+      tickfont:    { size:10.5, color:'#F0FFFE' },
+      gridcolor:   'rgba(0,201,177,0.05)',
+      linecolor:   '#1a4a45',
+      tickcolor:   'transparent',
+    },
+
+    // Frequency band annotations
+    shapes: [
+      { type:'rect', x0:20,   x1:80,   y0:-0.5, y1:data.length-0.5, xref:'x', yref:'y', fillcolor:'rgba(139,92,246,0.04)', line:{width:0} },
+      { type:'rect', x0:80,   x1:250,  y0:-0.5, y1:data.length-0.5, xref:'x', yref:'y', fillcolor:'rgba(96,165,250,0.04)', line:{width:0} },
+      { type:'rect', x0:250,  x1:4000, y0:-0.5, y1:data.length-0.5, xref:'x', yref:'y', fillcolor:'rgba(0,201,177,0.03)',  line:{width:0} },
+      { type:'rect', x0:4000, x1:8000, y0:-0.5, y1:data.length-0.5, xref:'x', yref:'y', fillcolor:'rgba(255,179,71,0.04)', line:{width:0} },
+      { type:'rect', x0:8000, x1:20000,y0:-0.5, y1:data.length-0.5, xref:'x', yref:'y', fillcolor:'rgba(255,107,107,0.04)',line:{width:0} },
+    ],
+
+    annotations: [
+      { x:Math.log10(44),   y:-0.8, xref:'x', yref:'y', text:'Sub-Bass', showarrow:false, font:{size:9, color:'#5A8A85', family:"'Space Mono'"}, yanchor:'bottom' },
+      { x:Math.log10(160),  y:-0.8, xref:'x', yref:'y', text:'Bass',      showarrow:false, font:{size:9, color:'#5A8A85', family:"'Space Mono'"}, yanchor:'bottom' },
+      { x:Math.log10(1000), y:-0.8, xref:'x', yref:'y', text:'Midrange',  showarrow:false, font:{size:9, color:'#5A8A85', family:"'Space Mono'"}, yanchor:'bottom' },
+      { x:Math.log10(5600), y:-0.8, xref:'x', yref:'y', text:'Presence',  showarrow:false, font:{size:9, color:'#5A8A85', family:"'Space Mono'"}, yanchor:'bottom' },
+      { x:Math.log10(13000),y:-0.8, xref:'x', yref:'y', text:'Air',       showarrow:false, font:{size:9, color:'#5A8A85', family:"'Space Mono'"}, yanchor:'bottom' },
+    ],
+
+    hoverlabel: {
+      bgcolor:  '#0E2B29',
+      bordercolor: '#00C9B1',
+      font: { family:"'DM Sans', sans-serif", size:12, color:'#F0FFFE' },
+    },
+
+    dragmode: 'pan',
+    selectdirection: 'h',
+  };
+}
+
+// ── CONFIG ─────────────────────────────────────────────────────────
+const config = {
+  responsive:    true,
+  scrollZoom:    true,
+  displayModeBar:true,
+  modeBarButtonsToRemove: ['select2d','lasso2d','autoScale2d'],
+  toImageButtonOptions: { format:'png', filename:'instrument_frequency_ranges', scale:2 },
+  displaylogo: false,
+};
+
+// ── RENDER ─────────────────────────────────────────────────────────
+function render() {
+  const data   = getVisible();
+  const traces = buildTraces(data);
+  const layout = buildLayout(data);
+  Plotly.react('chart', traces, layout, config);
+}
+
+render();
+
+// ── FILTERS ────────────────────────────────────────────────────────
+document.querySelectorAll('.filter-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    activeFilter = btn.dataset.cat;
+    render();
+  });
+});
+
+// ── RESIZE ─────────────────────────────────────────────────────────
+window.addEventListener('resize', () => {
+  Plotly.relayout('chart', { width: document.getElementById('chart').offsetWidth });
+});
+</script>
+</body>
+</html>
